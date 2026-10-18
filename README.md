@@ -13,6 +13,10 @@ Built as a final-year B.E. (CSE) capstone project. Validated end-to-end
 against a personal homelab running Debian 12, DVWA, and Wazuh SIEM — MyTRE
 attacks, Wazuh detects. The red and blue sides are intentionally connected.
 
+A **FastAPI backend** wraps the campaign engine as a REST API with live Wazuh
+alert polling per stage. A **React + Vite dashboard** provides a live log
+terminal, Wazuh detection feed, ATT&CK coverage map, and campaign report history.
+
 Inspired by the design philosophy of [MITRE CALDERA](https://caldera.mitre.org/)
 and [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team).
 
@@ -31,6 +35,10 @@ The key difference from a script collection: stages share state through a
 available to the pivot stage. Files staged locally are picked up by the
 exfiltration stage. The campaign behaves like a real adversary chain, not
 isolated tools.
+
+After each stage, the backend polls the homelab's Wazuh alerts API and marks
+each stage as **detected**, **partial**, or **missed** — closing the loop
+between the red team campaign and the blue team's SIEM.
 
 ---
 
@@ -60,8 +68,29 @@ mytre/
 │   └── attck_techniques.json     # Bundled ATT&CK technique metadata
 ├── wordlists/
 │   └── passwords.txt
-├── testdata/
-│   └── stage4-test.txt
+├── backend/                # FastAPI backend (REST API + Wazuh integration)
+│   ├── main.py             # FastAPI app entry point
+│   ├── config.py           # Env vars, technique registry, rule map
+│   ├── core/
+│   │   ├── campaign_runner.py  # Async campaign orchestrator
+│   │   └── alert_poller.py     # Wazuh alerts API polling + stage matching
+│   ├── models/
+│   │   └── schemas.py      # Pydantic request/response models
+│   ├── routers/
+│   │   ├── campaigns.py    # Campaign lifecycle endpoints
+│   │   ├── detections.py   # Wazuh alert proxy endpoints
+│   │   └── reports.py      # Saved campaign report endpoints
+│   ├── reports/            # Saved campaign JSON reports
+│   ├── .env.example
+│   ├── start.bat           # Windows launcher
+│   └── start.sh            # Linux/Kali launcher
+├── frontend/               # React + Vite dashboard
+│   └── src/
+│       ├── pages/          # Dashboard, Campaign, Reports, Detections, Coverage
+│       ├── components/     # Shared UI components
+│       ├── api/            # Axios API layer
+│       └── config/
+│           └── constants.js  # Single source of truth for technique names/rules
 └── main.py                 # CLI entry point
 ```
 
@@ -94,6 +123,8 @@ mytre/
 
 ## Quick Start
 
+### CLI (existing)
+
 ```bash
 git clone https://github.com/Muddassir6661/mytre
 cd mytre
@@ -120,6 +151,34 @@ Receiver port [8081]:
 
 Run this campaign against the configured target? [y/N]: y
 ```
+
+### Backend (FastAPI)
+
+```bash
+cd backend/
+copy .env.example .env     # Windows
+cp .env.example .env       # Linux
+
+# Set MYTRE_ALERTS_KEY in .env
+
+# Windows
+start.bat
+
+# Linux / Kali
+chmod +x start.sh && ./start.sh
+```
+
+API docs available at `http://localhost:8000/docs` after starting.
+
+### Frontend (React + Vite)
+
+```bash
+cd frontend/
+npm install
+npm run dev
+```
+
+Dashboard available at `http://localhost:5173`.
 
 ---
 
@@ -186,10 +245,26 @@ Campaign complete  Duration: 61.54s   15/16 stages succeeded
 OpenSSH version that doesn't match any CVE signature in the database. A
 real engagement would document this as "no known CVE exposure on SSH service."
 
-**Wazuh caught it in real time** — rule 100014 fired on the command injection
-(level 7), and SSH authentication events (rules 5715, 5501, 5502, 5740) were
-logged for every stage involving SSH. The red team campaign is visible to the
-blue team.
+---
+
+## Wazuh Detection Coverage
+
+All rules verified live against real MyTRE campaign runs. Alerts appear within
+10–30 seconds of the triggering stage.
+
+| Rule ID | Level | ATT&CK | Description | Status |
+|---------|-------|--------|-------------|--------|
+| 100014 | 7 | T1190 | OS command injection via DVWA /exec | ✅ Confirmed |
+| 100013 | 10 | T1110.001 | SSH brute force — 5+ failures in 60s | ✅ Confirmed |
+| 100019 | 12 | T1110.001 | Auth success after brute force | ✅ Confirmed |
+| 100017 | 10 | T1098 | FIM — `~/.ssh/authorized_keys` written | ✅ Confirmed |
+| 100018 | 8 | T1570 | File dropped in /tmp via SCP | ✅ Confirmed |
+| 100015 | 3 | T1041 | Receiver connection on port 8081 | ✅ Confirmed |
+| 100016 | 5 | T1041 | Receiver HTTP 200 (exfil confirmed) | ✅ Confirmed |
+| 5715 | — | T1021.004 | SSH login accepted (built-in) | ✅ Logged |
+| 5501/5502 | — | T1021.004 | SSH session open/close (built-in) | ✅ Logged |
+
+Level 12+ rules also trigger email alerts.
 
 ---
 
@@ -201,6 +276,8 @@ blue team.
   evidence key containing "password", "passwd", "secret", or "token".
 - **No hardcoded targets or credentials.** Everything is configured via the
   campaign YAML with runtime variable substitution.
+- **API keys in environment variables only.** The backend reads
+  `MYTRE_ALERTS_KEY` from `.env` — never hardcoded, never logged.
 - **Explicit confirmation before every run.** The CLI requires `y` before
   executing any stage.
 - **Persistence is reversible.** The SSH authorized key stage adds a key
@@ -217,7 +294,9 @@ blue team.
 - SSH on port 22
 - DVWA in Docker on port 8080 (security: Low)
 - MyTRE HTTP receiver on port 8081 (`mytre_receiver.py` as systemd service)
-- Wazuh agent reporting to Wazuh manager (Docker)
+- Wazuh 4.9.2 in Docker (manager + indexer)
+- Custom alerts API on port 8090 (read-only, consumed by MyTRE backend)
+- Remote access via Tailscale
 
 **Receiver one-liner (for quick testing):**
 ```bash
@@ -228,8 +307,24 @@ python3 -m http.server 8081  # basic — use mytre_receiver.py for logging
 
 ## Requirements
 
+**CLI:**
 ```
 paramiko>=3.4.0
 requests>=2.31.0
 pyyaml>=6.0.1
+```
+
+**Backend:**
+```
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+httpx>=0.27.0
+pydantic>=2.7.0
+python-dotenv>=1.0.0
+```
+
+**Frontend:**
+```
+node >= 18
+npm >= 9
 ```
