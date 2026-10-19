@@ -1,0 +1,321 @@
+/* =============================================================
+   1. LOCAL FONT DECLARATIONS
+   ============================================================= */
+
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('/fonts/SpaceGrotesk-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('/fonts/SpaceGrotesk-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('/fonts/SpaceGrotesk-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('/fonts/IBMPlexMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('/fonts/IBMPlexMono-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* =============================================================
+   2. CSS VARIABLES
+   ============================================================= */
+
+:root {
+  /* Backgrounds */
+  --bg-main:    #0a0d12;
+  --bg-panel:   #10151c;
+  --bg-sidebar: #10151c;
+  --bg-task:    #151c25;
+  --bg-card:    #151c25;
+  --bg-log:     #070a0e;
+  --bg-darker:  #070a0e;
+
+  /* Borders */
+  --border-color: #1e2731;
+  --border-light: #2b3744;
+
+  /* Text */
+  --text-primary:   #e7edf2;
+  --text-secondary: #9aabb8;
+  --text-muted:     rgba(154, 171, 184, 0.9);
+
+  /* Accent colours */
+  --accent-cyan:   #2fe0c4;
+  --accent-green:  #3ad488;
+  --accent-red:    #f0604f;
+  --accent-orange: #f0a84f;
+  --accent-blue:   #4fb6f0;
+  --accent-purple: #b48af0;
+  --accent-pink:   #f06fa8;
+
+  /* Fonts */
+  --font-sans: 'Space Grotesk', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+
+/* =============================================================
+   3. BASE RESET
+   ============================================================= */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+}
+
+a { text-decoration: none; }
+button { font-family: var(--font-sans); cursor: pointer; }
+pre, code { font-family: var(--font-mono); }
+
+/* =============================================================
+   4. FIGMA TYPOGRAPHY CLASSES
+   ============================================================= */
+
+/* Space Grotesk — Regular */
+.text-sans-12  { font-family: var(--font-sans); font-size: 12px; font-weight: 400; }
+.text-sans-13  { font-family: var(--font-sans); font-size: 13px; font-weight: 400; }
+
+/* Space Grotesk — Medium */
+.text-sans-med-11 { font-family: var(--font-sans); font-size: 11px; font-weight: 500; }
+.text-sans-med-13 { font-family: var(--font-sans); font-size: 13px; font-weight: 500; }
+
+/* Space Grotesk — Bold */
+.text-sans-bold-13 { font-family: var(--font-sans); font-size: 13px; font-weight: 700; }
+.text-sans-bold-15 { font-family: var(--font-sans); font-size: 15px; font-weight: 700; }
+.text-sans-bold-16 { font-family: var(--font-sans); font-size: 16px; font-weight: 700; }
+.text-sans-bold-24 { font-family: var(--font-sans); font-size: 24px; font-weight: 700; }
+
+/* IBM Plex Mono — Regular */
+.text-mono-9  { font-family: var(--font-mono); font-size: 9px;  font-weight: 400; }
+.text-mono-10 { font-family: var(--font-mono); font-size: 10px; font-weight: 400; }
+.text-mono-11 { font-family: var(--font-mono); font-size: 11px; font-weight: 400; }
+.text-mono-12 { font-family: var(--font-mono); font-size: 12px; font-weight: 400; }
+
+/* IBM Plex Mono — SemiBold */
+.text-mono-sb-9  { font-family: var(--font-mono); font-size: 9px;  font-weight: 600; }
+.text-mono-sb-10 { font-family: var(--font-mono); font-size: 10px; font-weight: 600; }
+
+/* =============================================================
+   5. COLOUR UTILITIES
+   ============================================================= */
+
+.text-cyan   { color: var(--accent-cyan); }
+.text-green  { color: var(--accent-green); }
+.text-red    { color: var(--accent-red); }
+.text-orange { color: var(--accent-orange); }
+.text-blue   { color: var(--accent-blue); }
+.text-purple { color: var(--accent-purple); }
+.text-pink   { color: var(--accent-pink); }
+.text-white  { color: var(--text-primary); }
+.text-muted  { color: var(--text-muted); }
+.text-secondary { color: var(--text-secondary); }
+
+.bg-blue   { background-color: var(--accent-blue); }
+.bg-orange { background-color: var(--accent-orange); }
+.bg-purple { background-color: var(--accent-purple); }
+.bg-pink   { background-color: var(--accent-pink); }
+.bg-red    { background-color: var(--accent-red); }
+.bg-green  { background-color: var(--accent-green); }
+.bg-dark   { background-color: var(--border-light); }
+
+.opacity-50 { opacity: 0.5; }
+.opacity-60 { opacity: 0.6; }
+
+/* =============================================================
+   6. SHARED PANEL / CARD PRIMITIVES
+   ============================================================= */
+
+.panel {
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+}
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+.panel-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.panel-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* =============================================================
+   7. SHARED BUTTON STYLES
+   ============================================================= */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.btn:hover { opacity: 0.85; }
+
+.btn-primary {
+  background-color: var(--accent-cyan);
+  color: #04221c;
+  font-weight: 600;
+}
+.btn-secondary {
+  background-color: var(--bg-task);
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+}
+.btn-danger {
+  background-color: var(--accent-red);
+  color: #2a0a07;
+  font-weight: 700;
+  height: 33px;
+  padding: 0 14px;
+}
+.btn-ghost {
+  background: none;
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  font-size: 12px;
+  height: 30px;
+}
+
+/* =============================================================
+   8. SHARED STATUS / BADGE / TAG PRIMITIVES
+   ============================================================= */
+
+.badge {
+  background-color: var(--accent-cyan);
+  color: #0a0d12;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-weight: 500;
+  font-family: var(--font-sans);
+}
+.tag-recon          { color: var(--accent-blue);   background: rgba(79,182,240,0.1); }
+.tag-initial-access { color: var(--accent-orange); background: rgba(240,168,79,0.1); }
+.tag-discovery      { color: var(--accent-purple); background: rgba(180,138,240,0.1); }
+.tag-lateral        { color: var(--accent-pink);   background: rgba(240,111,168,0.1); }
+.tag-exfil          { color: var(--accent-red);    background: rgba(240,96,79,0.1); }
+
+.status-task-done    { background: rgba(47,224,196,0.1);  color: var(--accent-cyan); }
+.status-task-running { background: rgba(240,168,79,0.18); color: var(--accent-orange); }
+.status-task-queued  { color: var(--text-secondary); }
+
+/* =============================================================
+   9. STATUS DOTS & INDICATORS
+   ============================================================= */
+
+.dot {
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.dot-6  { width: 6px;  height: 6px; }
+.dot-8  { width: 8px;  height: 8px; }
+.dot-10 { width: 10px; height: 10px; }
+
+.dot-cyan   { background-color: var(--accent-cyan); }
+.dot-green  { background-color: var(--accent-green); }
+.dot-red    { background-color: var(--accent-red); }
+.dot-orange { background-color: var(--accent-orange); }
+.dot-blue   { background-color: var(--accent-blue); }
+.dot-purple { background-color: var(--accent-purple); }
+.dot-pink   { background-color: var(--accent-pink); }
+.dot-dark   { background-color: var(--border-light); }
+
+.dot-glow-green  { box-shadow: 0 0 0 4px rgba(58,212,136,0.1); }
+.dot-glow-red    { box-shadow: 0 0 6px var(--accent-red); }
+.dot-glow-orange { box-shadow: 0 0 6px var(--accent-orange); }
+
+/* =============================================================
+   10. ANIMATIONS
+   ============================================================= */
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+@keyframes slide-in-log {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes blink-cursor {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.pulse { animation: pulse-dot 2s ease-in-out infinite; }
+.new-log-line { animation: slide-in-log 0.3s ease; }
+.fade-in { animation: fade-in 0.25s ease; }

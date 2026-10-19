@@ -1,0 +1,43 @@
+.app-shell {
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background-color: var(--bg-main);
+}
+
+/* Main content area — scrolls independently of sidebar */
+.app-main {
+  flex: 1;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-main);
+}
+
+/* Scrollbar styling for the dark theme */
+.app-main::-webkit-scrollbar,
+.log-container::-webkit-scrollbar,
+.feed-list::-webkit-scrollbar,
+.alert-details-panel::-webkit-scrollbar {
+  width: 5px;
+}
+.app-main::-webkit-scrollbar-track,
+.log-container::-webkit-scrollbar-track,
+.feed-list::-webkit-scrollbar-track,
+.alert-details-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+.app-main::-webkit-scrollbar-thumb,
+.log-container::-webkit-scrollbar-thumb,
+.feed-list::-webkit-scrollbar-thumb,
+.alert-details-panel::-webkit-scrollbar-thumb {
+  background: var(--border-light);
+  border-radius: 3px;
+}
+.app-main::-webkit-scrollbar-thumb:hover,
+.log-container::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}

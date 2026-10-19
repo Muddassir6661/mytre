@@ -1,0 +1,20 @@
+{
+  "id": "ddcafa89",
+  "name": "homelab_full_chain",
+  "target_ip": "192.168.1.105",
+  "status": "completed",
+  "started_at": "2026-10-19T05:13:38.320029+00:00",
+  "finished_at": "2026-10-19T05:13:38.320392+00:00",
+  "duration_s": 0.0,
+  "total_stages": 0,
+  "completed": 0,
+  "failed": 0,
+  "detected": 0,
+  "missed": 0,
+  "alerts_fired": 0,
+  "stages": [],
+  "log": [
+    "[2026-10-19T05:13:38.320184+00:00] Campaign 'homelab_full_chain' started \u2014 0 stages",
+    "[2026-10-19T05:13:38.320392+00:00] Campaign complete \u2014 0/0 succeeded, 0 detected by Wazuh"
+  ]
+}

@@ -1,0 +1,222 @@
+/* ── Page layout ────────────────────────────────────────── */
+.dashboard-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+/* Top bar */
+.page-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+.page-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Body columns */
+.dashboard-body {
+  display: flex;
+  gap: 18px;
+  padding: 24px;
+  flex: 1;
+}
+.dashboard-left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+  min-width: 0;
+}
+.dashboard-right {
+  width: 310px;
+  flex-shrink: 0;
+}
+
+/* ── Summary cards ──────────────────────────────────────── */
+.summary-cards {
+  display: flex;
+  gap: 12px;
+}
+.summary-card {
+  flex: 1;
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+.card-value { line-height: 1; }
+.card-label { color: var(--text-secondary); }
+
+/* ── Campaign progress panel ────────────────────────────── */
+.campaign-progress-panel { overflow: hidden; }
+
+.campaign-target {
+  padding: 16px 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.progress-tracker {
+  padding: 18px 16px 0;
+}
+.progress-bars-row {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.progress-bar-seg {
+  height: 5px;
+  flex: 1;
+  border-radius: 3px;
+}
+.progress-labels-row {
+  display: flex;
+  gap: 5px;
+}
+.progress-label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ── Task list ──────────────────────────────────────────── */
+.task-list {
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.task-item {
+  display: flex;
+  align-items: center;
+  background-color: var(--bg-task);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 8px 11px;
+  gap: 11px;
+  transition: border-color 0.15s ease;
+}
+.task-item--running {
+  background-color: rgba(240, 168, 79, 0.06);
+}
+.task-item--default {}
+.task-item--queued-late {}
+
+.task-phase { font-weight: 700; }
+.task-id    { width: 72px; }
+.task-name  { flex: 1; }
+.task-status {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+/* ── Live log ───────────────────────────────────────────── */
+.live-log-panel {}
+.log-container {
+  background-color: var(--bg-log);
+  padding: 13px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  height: 210px;
+  overflow-y: auto;
+}
+.log-line {
+  display: flex;
+  gap: 11px;
+}
+.log-time { color: var(--text-secondary); width: 56px; flex-shrink: 0; }
+.log-tag  { flex-shrink: 0; }
+.log-msg  { color: var(--text-secondary); flex: 1; }
+
+/* ── Wazuh alerts (right panel) ─────────────────────────── */
+.wazuh-panel { height: 100%; }
+.alert-list {
+  padding: 0 16px 11px;
+  display: flex;
+  flex-direction: column;
+}
+.wazuh-alert-item {
+  display: flex;
+  gap: 11px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+.wazuh-alert-item:last-child { border-bottom: none; }
+.alert-content {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* ── New additions ─────────────────────────────────────── */
+
+.dashboard-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 48px;
+}
+.empty-icon { font-size: 36px; margin-bottom: 8px; }
+.mt-16 { margin-top: 16px; }
+
+/* Spinner */
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--border-light);
+  border-top-color: var(--accent-cyan);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Status pill */
+.campaign-status-pill {
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.pill--running {
+  background: rgba(240,168,79,0.12);
+  color: var(--accent-orange);
+  border: 1px solid rgba(240,168,79,0.25);
+}
+.pill--done {
+  background: rgba(58,212,136,0.1);
+  color: var(--accent-green);
+  border: 1px solid rgba(58,212,136,0.2);
+}
+
+/* Segmented progress bar */
+.progress-bar-seg-wrap { flex: 1; }
+.progress-bar-seg {
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.6s ease;
+}

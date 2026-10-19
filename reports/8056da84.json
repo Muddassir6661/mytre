@@ -1,0 +1,20 @@
+{
+  "id": "8056da84",
+  "name": "homelab_full_chain",
+  "target_ip": "192.168.1.115",
+  "status": "completed",
+  "started_at": "2026-10-19T05:14:12.813719+00:00",
+  "finished_at": "2026-10-19T05:14:12.814414+00:00",
+  "duration_s": 0.0,
+  "total_stages": 0,
+  "completed": 0,
+  "failed": 0,
+  "detected": 0,
+  "missed": 0,
+  "alerts_fired": 0,
+  "stages": [],
+  "log": [
+    "[2026-10-19T05:14:12.814004+00:00] Campaign 'homelab_full_chain' started \u2014 0 stages",
+    "[2026-10-19T05:14:12.814414+00:00] Campaign complete \u2014 0/0 succeeded, 0 detected by Wazuh"
+  ]
+}

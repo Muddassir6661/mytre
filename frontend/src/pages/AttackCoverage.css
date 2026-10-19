@@ -1,0 +1,140 @@
+.attack-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.attack-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Stats row */
+.attack-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.attack-stat-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Legend */
+.attack-legend {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* Phase cards */
+.phase-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.phase-card {
+  background-color: var(--bg-panel);
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Phase card header */
+.phase-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+.phase-card-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.phase-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.phase-progress-bar {
+  width: 150px;
+  height: 4px;
+  background-color: var(--border-light);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.phase-progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.6s ease;
+}
+
+/* Technique grid */
+.technique-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 16px;
+}
+.technique-card {
+  min-width: 126px;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: opacity 0.15s;
+}
+.technique-card:hover { opacity: 0.85; }
+
+.technique-tag {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 2px 6px;
+  border-radius: 2px;
+}
+
+/* Responsive stats */
+@media (max-width: 860px) {
+  .attack-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.attack-offline {
+  background: rgba(240,96,79,0.07);
+  border: 1px solid rgba(240,96,79,0.2);
+  border-radius: 8px;
+  padding: 14px 18px;
+}
+.spinner {
+  width: 24px; height: 24px;
+  border: 2px solid var(--border-light);
+  border-top-color: var(--accent-cyan);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

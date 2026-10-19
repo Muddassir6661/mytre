@@ -1,0 +1,59 @@
+{
+  "id": "5453d362",
+  "name": "aaaa",
+  "target_ip": "192.168.0.115",
+  "status": "completed",
+  "started_at": "2026-10-19T05:37:41.030332+00:00",
+  "finished_at": "2026-10-19T05:37:41.068231+00:00",
+  "duration_s": 0.04,
+  "total_stages": 2,
+  "completed": 0,
+  "failed": 2,
+  "detected": 0,
+  "missed": 0,
+  "alerts_fired": 0,
+  "stages": [
+    {
+      "index": 0,
+      "technique_id": "port_scan",
+      "technique_name": "Port Scan",
+      "attck_id": "T1046",
+      "phase": "reconnaissance",
+      "status": "failed",
+      "detection": "pending",
+      "expected_rules": [],
+      "fired_rules": [],
+      "started_at": "2026-10-19T05:37:41.032968+00:00",
+      "finished_at": "2026-10-19T05:37:41.060615+00:00",
+      "duration_s": 0.03,
+      "evidence": "",
+      "error": "Context.__init__() got an unexpected keyword argument 'target'",
+      "log_lines": []
+    },
+    {
+      "index": 1,
+      "technique_id": "service_fingerprint",
+      "technique_name": "Service Fingerprint",
+      "attck_id": "T1592",
+      "phase": "reconnaissance",
+      "status": "failed",
+      "detection": "pending",
+      "expected_rules": [],
+      "fired_rules": [],
+      "started_at": "2026-10-19T05:37:41.060888+00:00",
+      "finished_at": "2026-10-19T05:37:41.068156+00:00",
+      "duration_s": 0.01,
+      "evidence": "",
+      "error": "Context.__init__() got an unexpected keyword argument 'target'",
+      "log_lines": []
+    }
+  ],
+  "log": [
+    "[2026-10-19T05:37:41.031159+00:00] Campaign 'aaaa' started \u2014 2 stages",
+    "[2026-10-19T05:37:41.032968+00:00] Stage 1/2 \u2014 Port Scan (T1046) starting",
+    "[2026-10-19T05:37:41.060615+00:00] FAILED \u2014 Port Scan (0.03s)",
+    "[2026-10-19T05:37:41.060888+00:00] Stage 2/2 \u2014 Service Fingerprint (T1592) starting",
+    "[2026-10-19T05:37:41.068156+00:00] FAILED \u2014 Service Fingerprint (0.01s)",
+    "[2026-10-19T05:37:41.068231+00:00] Campaign complete \u2014 0/2 succeeded, 0 detected by Wazuh"
+  ]
+}

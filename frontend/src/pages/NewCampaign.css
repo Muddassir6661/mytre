@@ -1,0 +1,179 @@
+.ncampaign-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.ncampaign-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.ncampaign-inner {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Card body padding */
+.ncampaign-card-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Form elements */
+.form-row {
+  display: flex;
+  gap: 12px;
+}
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.form-label {
+  color: var(--text-secondary);
+}
+.form-control {
+  background-color: var(--bg-task);
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: var(--font-sans);
+  height: 33px;
+  outline: none;
+  transition: border-color 0.15s ease;
+  width: 100%;
+}
+.form-control:focus {
+  border-color: var(--accent-cyan);
+}
+.select-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.select-wrapper select {
+  appearance: none;
+  padding-right: 28px;
+  cursor: pointer;
+  width: 100%;
+}
+
+/* Stage list */
+.stage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.stage-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background-color: var(--bg-task);
+  border: 1px solid var(--border-color);
+  height: 38px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  user-select: none;
+}
+.stage-item:hover {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+.stage-item--active {
+  background-color: rgba(47, 224, 196, 0.07);
+  border-color: rgba(47, 224, 196, 0.3);
+}
+
+.stage-checkbox {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--border-light);
+  background-color: var(--bg-panel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.stage-checkbox--checked {
+  background-color: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+  color: #04221c;
+}
+
+.stage-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 3.5px;
+  flex-shrink: 0;
+}
+.stage-category {
+  width: 100px;
+  font-size: 12px;
+}
+.stage-name {
+  flex: 1;
+  color: var(--text-primary);
+}
+.stage-id {
+  color: var(--text-secondary);
+}
+
+/* Action buttons */
+.action-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Phase header row */
+.phase-header-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-bottom: 4px;
+  user-select: none;
+  transition: background-color 0.15s;
+}
+.phase-header-row:hover { background-color: rgba(255,255,255,0.03); }
+
+.stage-checkbox--partial {
+  background-color: rgba(47,224,196,0.3);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+/* Error banner */
+.error-banner {
+  background: rgba(240,96,79,0.1);
+  border: 1px solid rgba(240,96,79,0.3);
+  color: var(--accent-red);
+  border-radius: 6px;
+  padding: 10px 14px;
+}
+
+/* Offline pill */
+.offline-pill {
+  background: rgba(240,96,79,0.1);
+  border: 1px solid rgba(240,96,79,0.3);
+  color: var(--accent-red);
+  padding: 3px 9px;
+  border-radius: 4px;
+}
