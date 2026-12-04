@@ -134,7 +134,7 @@ def _build_params(tech: dict, target_ip: str, ssh_port: int, recv_port: int) -> 
     recv_url = f"http://{target_ip}:{recv_port}"
 
     param_map = {
-        "port_scan":                {"target": target_ip, "port_range": "1-1024"},
+        "port_scan":                {"target": target_ip, "port_range": "20-30", "timeout": 0.2},
         "service_fingerprint":      {"target": target_ip},
         "vuln_scan":                {"target": target_ip},
         "http_default_creds":       {"target_url": dvwa_url},
@@ -229,6 +229,7 @@ async def run_campaign(
     _campaigns[campaign.id] = campaign
     _active_campaign_id = campaign.id
 
+    campaign.status = CampaignStatus.running
     log.info(f"Campaign {campaign.id} started: {campaign.name} → {campaign.target_ip}")
     campaign.log.append(f"[{_now_iso()}] Campaign '{campaign.name}' started — {len(campaign.stages)} stages")
 
