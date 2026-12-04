@@ -35,7 +35,6 @@ from models.schemas import (
 log = logging.getLogger("mytre.runner")
 
 # ── In-memory store ───────────────────────────────────────────────────────────
-# campaigns: id -> CampaignDetail
 _campaigns: Dict[str, CampaignDetail] = {}
 _active_campaign_id: Optional[str] = None
 
@@ -59,7 +58,6 @@ def _now_iso() -> str:
 
 
 def _elapsed(started: str, finished: str) -> float:
-    fmt = "%Y-%m-%dT%H:%M:%S.%f%z"
     try:
         s = datetime.fromisoformat(started)
         f = datetime.fromisoformat(finished)
@@ -98,6 +96,69 @@ def _build_stage_list(request: CampaignStartRequest) -> List[StageResult]:
     return stages
 
 
+def _make_context(target_ip: str, ssh_port: int, recv_port: int):
+    """
+    Build a Context object compatible with the existing MyTRE engine.
+
+    Context.__init__(self, primary_target: str | None = None)
+    SSH port and receiver port are stored on the Host object via add_host().
+    """
+    if MYTRE_ROOT not in sys.path:
+        sys.path.insert(0, MYTRE_ROOT)
+
+    from core.context import Context
+
+    ctx = Context(primary_target=target_ip)
+
+    # Register the target host with its SSH port so technique modules
+    # can find it via ctx.get_host(target_ip) or ctx.primary_target
+    host = ctx.add_host(target_ip)
+    host.open_ports = [ssh_port]
+
+    # Store recv_port in extras so exfil modules can find it
+    ctx.extra = getattr(ctx, "extra", {})
+    if isinstance(ctx.extra, dict):
+        ctx.extra["receiver_port"] = recv_port
+        ctx.extra["ssh_port"]      = ssh_port
+
+    return ctx
+
+
+def _build_params(tech: dict, target_ip: str, ssh_port: int, recv_port: int) -> dict:
+    """
+    Build constructor params for a technique class, mirroring what the
+    YAML campaign engine does via StageSpec.params.
+    Each technique takes different args — map them here by technique id.
+    """
+    dvwa_url = f"http://{target_ip}:8080"
+    recv_url = f"http://{target_ip}:{recv_port}"
+
+    param_map = {
+        "port_scan":                {"target": target_ip, "port_range": "1-1024"},
+        "service_fingerprint":      {"target": target_ip},
+        "vuln_scan":                {"target": target_ip},
+        "http_default_creds":       {"target_url": dvwa_url},
+        "command_injection":        {"target_url": dvwa_url},
+        "ssh_brute_force":          {"target": target_ip, "port": ssh_port,
+                                     "username": "fareed",
+                                     "wordlist": "wordlists/passwords.txt"},
+        "creds_in_files":           {"target": target_ip, "port": ssh_port},
+        "account_discovery":        {"target": target_ip, "port": ssh_port},
+        "process_discovery":        {"target": target_ip, "port": ssh_port},
+        "network_config_discovery": {"target": target_ip, "port": ssh_port},
+        "file_directory_discovery": {"target": target_ip, "port": ssh_port},
+        "ssh_pivot":                {"target": target_ip, "port": ssh_port,
+                                     "probe_command": "id && hostname && uname -a"},
+        "lateral_tool_transfer":    {"target": target_ip, "port": ssh_port,
+                                     "local_path": "testdata/stage4-test.txt",
+                                     "remote_path": "/tmp/mytre-transfer.txt"},
+        "ssh_authorized_key":       {"target": target_ip, "port": ssh_port},
+        "local_file_stage":         {"paths": ["/etc/hostname"]},
+        "http_exfil":               {"receiver_url": recv_url},
+    }
+    return param_map.get(tech["id"], {})
+
+
 async def _run_technique(
     tech: dict,
     target_ip: str,
@@ -107,14 +168,14 @@ async def _run_technique(
 ) -> tuple[StageStatus, str, str]:
     """
     Runs one technique module via the existing MyTRE engine.
+    Instantiates with constructor params (like YAML engine does),
+    calls execute() which wraps run() into a TechniqueResult.
     Returns (status, evidence, error).
-    Adds sys.path entry so existing core/ modules resolve.
     """
     if MYTRE_ROOT not in sys.path:
         sys.path.insert(0, MYTRE_ROOT)
 
     try:
-        # Dynamically import the technique module
         module_path, class_name = tech["module"].rsplit(":", 1)
         mod = __import__(
             f"techniques.{module_path}",
@@ -122,62 +183,54 @@ async def _run_technique(
         )
         TechClass = getattr(mod, class_name)
 
-        # Build a minimal Context compatible with existing engine
-        from core.context import Context
-        ctx = Context(
-            target=target_ip,
-            ssh_port=ssh_port,
-            receiver_port=recv_port,
-        )
+        # Build params the same way campaign.py does from YAML
+        params = _build_params(tech, target_ip, ssh_port, recv_port)
+        instance = TechClass(**params)
 
-        instance = TechClass()
+        # Build context for stages that need it
+        ctx = _make_context(target_ip, ssh_port, recv_port)
 
-        # Run in executor to avoid blocking the event loop
         loop = asyncio.get_event_loop()
-        result = await loop.run_in_executor(
-            None,
-            lambda: instance.run(ctx),
-        )
 
-        evidence = str(result.evidence) if result and result.evidence else ""
-        if result and result.success:
+        # Use execute() which wraps run() into TechniqueResult
+        if hasattr(instance, "execute"):
+            raw_result = await loop.run_in_executor(
+                None, lambda: instance.execute(ctx)
+            )
+            success  = bool(raw_result.success)
+            evidence = str(raw_result.summary) if raw_result.summary else ""
+            error    = "" if success else (str(raw_result.summary) or "Stage failed")
+        else:
+            # Fallback: call run() directly — returns (bool, str, dict)
+            raw_result = await loop.run_in_executor(
+                None, lambda: instance.run(ctx)
+            )
+            success  = bool(raw_result[0])
+            evidence = str(raw_result[1]) if len(raw_result) > 1 else ""
+            error    = "" if success else evidence
+
+        if success:
             return StageStatus.success, evidence, ""
         else:
-            error = str(result.error) if result and result.error else "Stage returned failure"
-            return StageStatus.failed, evidence, error
+            return StageStatus.failed, evidence, error or "Stage returned failure"
 
     except Exception as e:
         log.exception(f"Technique {tech['id']} raised exception")
         return StageStatus.failed, "", str(e)
 
 
-async def run_campaign(request: CampaignStartRequest) -> CampaignDetail:
+async def run_campaign(
+    request: CampaignStartRequest,
+    campaign: CampaignDetail,          # ← existing record, not a new one
+) -> CampaignDetail:
     global _active_campaign_id
 
-    campaign_id = str(uuid.uuid4())[:8]
-    started_at  = _now_iso()
-    stages      = _build_stage_list(request)
+    # Use the campaign record created by the router — no new ID
+    _campaigns[campaign.id] = campaign
+    _active_campaign_id = campaign.id
 
-    campaign = CampaignDetail(
-        id=campaign_id,
-        name=request.name,
-        target_ip=request.target_ip,
-        status=CampaignStatus.running,
-        started_at=started_at,
-        total_stages=len(stages),
-        completed=0,
-        failed=0,
-        detected=0,
-        missed=0,
-        alerts_fired=0,
-        stages=stages,
-        log=[f"[{_now_iso()}] Campaign '{request.name}' started — {len(stages)} stages"],
-    )
-
-    _campaigns[campaign_id] = campaign
-    _active_campaign_id = campaign_id
-
-    log.info(f"Campaign {campaign_id} started: {request.name} → {request.target_ip}")
+    log.info(f"Campaign {campaign.id} started: {campaign.name} → {campaign.target_ip}")
+    campaign.log.append(f"[{_now_iso()}] Campaign '{campaign.name}' started — {len(campaign.stages)} stages")
 
     try:
         for stage in campaign.stages:
@@ -187,7 +240,6 @@ async def run_campaign(request: CampaignStartRequest) -> CampaignDetail:
 
             tech = TECHNIQUE_BY_ID[stage.technique_id]
 
-            # Mark running
             stage.status     = StageStatus.running
             stage.started_at = _now_iso()
             stage_start_dt   = datetime.now(timezone.utc)
@@ -197,7 +249,6 @@ async def run_campaign(request: CampaignStartRequest) -> CampaignDetail:
                 f"— {stage.technique_name} ({stage.attck_id}) starting"
             )
 
-            # Execute
             status, evidence, error = await _run_technique(
                 tech, request.target_ip, request.ssh_port, request.recv_port, campaign
             )
@@ -219,7 +270,6 @@ async def run_campaign(request: CampaignStartRequest) -> CampaignDetail:
             else:
                 campaign.failed += 1
 
-            # Poll Wazuh for detection
             if stage.expected_rules:
                 campaign.log.append(
                     f"[{_now_iso()}] Polling Wazuh for rules {stage.expected_rules}…"
@@ -227,20 +277,15 @@ async def run_campaign(request: CampaignStartRequest) -> CampaignDetail:
                 detection, fired_rules = await poll_for_stage(
                     stage.expected_rules, stage_start_dt
                 )
-                stage.detection  = detection
+                stage.detection   = detection
                 stage.fired_rules = fired_rules
 
-                if detection == DetectionStatus.detected:
-                    campaign.detected    += 1
+                if detection in (DetectionStatus.detected, DetectionStatus.partial):
+                    campaign.detected     += 1
                     campaign.alerts_fired += len(fired_rules)
                     campaign.log.append(
-                        f"[{_now_iso()}] DETECTED — rules fired: {fired_rules}"
-                    )
-                elif detection == DetectionStatus.partial:
-                    campaign.detected    += 1
-                    campaign.alerts_fired += len(fired_rules)
-                    campaign.log.append(
-                        f"[{_now_iso()}] PARTIAL — rules fired: {fired_rules}"
+                        f"[{_now_iso()}] {'DETECTED' if detection == DetectionStatus.detected else 'PARTIAL'} "
+                        f"— rules fired: {fired_rules}"
                     )
                 else:
                     campaign.missed += 1
@@ -248,10 +293,8 @@ async def run_campaign(request: CampaignStartRequest) -> CampaignDetail:
                         f"[{_now_iso()}] MISSED — no rules fired for {stage.expected_rules}"
                     )
             else:
-                # No Wazuh rule expected — mark pending (shown as N/A in UI)
                 stage.detection = DetectionStatus.pending
 
-        # Finalize
         campaign.finished_at = _now_iso()
         campaign.duration_s  = _elapsed(campaign.started_at, campaign.finished_at)
         campaign.status      = CampaignStatus.completed

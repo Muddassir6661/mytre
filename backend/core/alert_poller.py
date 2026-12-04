@@ -25,6 +25,7 @@ from config import (
     ALERT_POLL_MAX_WAIT,
     ALERT_LOOKBACK_MINUTES,
     RULE_MAP,
+    TECHNIQUE_BY_ATTCK,
 )
 from models.schemas import DetectionStatus, WazuhAlert, MitreInfo
 
@@ -36,29 +37,46 @@ def _headers() -> dict:
 
 
 def _enrich(alert: dict) -> WazuhAlert:
-    """Add backend-side severity/technique/phase from RULE_MAP."""
+    """
+    Enrich alert with backend metadata from RULE_MAP.
+    For custom rules that don't carry MITRE data upstream,
+    fall back to RULE_MAP technique mapping.
+    """
     rule_id = str(alert.get("rule_id", ""))
     meta    = RULE_MAP.get(rule_id, {})
 
+    # Build MITRE info — prefer upstream data, fall back to RULE_MAP
     mitre_raw = alert.get("mitre") or {}
+
+    # upstream mitre field can be a list (e.g. ["T1190"]) or a dict
+    upstream_technique = None
+    if isinstance(mitre_raw, list) and mitre_raw:
+        upstream_technique = mitre_raw[0]
+    elif isinstance(mitre_raw, dict):
+        upstream_technique = mitre_raw.get("technique") or mitre_raw.get("id")
+
+    # Fall back to RULE_MAP if upstream has nothing
+    fallback_technique = meta.get("technique")
+    final_technique    = upstream_technique or fallback_technique
+
     mitre = MitreInfo(
-        technique=mitre_raw.get("technique"),
-        tactic=mitre_raw.get("tactic"),
-    ) if mitre_raw else None
+        technique=final_technique,
+        tactic=meta.get("phase"),   # use phase as tactic label
+    ) if final_technique else None
 
     return WazuhAlert(
         timestamp=alert.get("timestamp", ""),
         rule_id=rule_id,
         level=int(alert.get("level", 0)),
         description=alert.get("description", ""),
-        groups=alert.get("groups", []),
+        groups=alert.get("groups") or [],
         mitre=mitre,
         agent=alert.get("agent"),
         srcip=alert.get("srcip"),
         dstuser=alert.get("dstuser"),
         full_log=alert.get("full_log"),
         severity=meta.get("severity"),
-        technique=meta.get("technique"),
+        technique=final_technique,
         phase=meta.get("phase"),
     )
 
@@ -102,7 +120,7 @@ async def fetch_alerts(
         data = r.json()
         return [_enrich(a) for a in data.get("alerts", [])]
     except Exception as e:
-        log.error(f"fetch_alerts error: {type(e).__name__} | repr: {repr(e)}")
+        log.error(f"fetch_alerts error: {type(e).__name__}: {repr(e)}")
         return []
 
 
@@ -113,12 +131,8 @@ async def poll_for_stage(
     """
     Poll until expected_rules fire or timeout.
     Returns (DetectionStatus, list_of_fired_rule_ids).
-
-    Noise filtering: ignores 5501/5502 alerts that arrived
-    before the stage started (admin sudo session leakage).
     """
     if not expected_rules:
-        # Stage has no Wazuh rule — mark as pending (no detection expected)
         return DetectionStatus.pending, []
 
     NOISE_RULES = {"5501", "5502", "554", "553"}
@@ -135,7 +149,6 @@ async def poll_for_stage(
         for alert in alerts:
             rule_id = str(alert.rule_id)
 
-            # Skip noise rules that predate this stage
             if rule_id in NOISE_RULES:
                 try:
                     alert_ts = datetime.fromisoformat(
@@ -155,12 +168,10 @@ async def poll_for_stage(
                 return DetectionStatus.detected, list(fired)
             else:
                 log.info(f"Partial: fired={fired}, expected={expected_set}")
-                # Keep polling — might still get remaining rules
 
         await asyncio.sleep(ALERT_POLL_INTERVAL)
         elapsed += ALERT_POLL_INTERVAL
 
-    # Timeout
     if fired:
         log.info(f"Timeout with partial detection: {fired}")
         return DetectionStatus.partial, list(fired)

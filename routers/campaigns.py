@@ -4,7 +4,6 @@ routers/campaigns.py — Campaign lifecycle endpoints
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from typing import List
 
@@ -16,13 +15,20 @@ from core.campaign_runner import (
     list_campaigns,
     run_campaign,
     stop_campaign,
+    _campaigns,
+    _build_stage_list,
 )
 from models.schemas import (
     CampaignDetail,
     CampaignStartRequest,
+    CampaignStatus,
     CampaignSummary,
     StageResult,
+    DetectionStatus,
+    StageStatus,
 )
+import uuid
+from datetime import datetime, timezone
 
 log    = logging.getLogger("mytre.router.campaigns")
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
@@ -73,23 +79,8 @@ async def start_campaign(
     if not request.stages:
         raise HTTPException(400, "stages list cannot be empty")
 
-    # Kick off in background so the response returns immediately
-    campaign = await _create_and_schedule(request, background_tasks)
-    return _to_summary(campaign)
-
-
-async def _create_and_schedule(
-    request: CampaignStartRequest,
-    background_tasks: BackgroundTasks,
-) -> CampaignDetail:
-    """Creates the campaign record then schedules runner in background."""
-    from core.campaign_runner import _campaigns, _build_stage_list
-    import uuid
-    from datetime import datetime, timezone
-    from models.schemas import CampaignStatus
-
+    # Create ONE campaign record here and pass it to the runner
     campaign_id = str(uuid.uuid4())[:8]
-    from models.schemas import CampaignDetail
     stages = _build_stage_list(request)
     campaign = CampaignDetail(
         id=campaign_id,
@@ -100,13 +91,13 @@ async def _create_and_schedule(
         total_stages=len(stages),
         completed=0, failed=0, detected=0, missed=0, alerts_fired=0,
         stages=stages,
-        log=[],
+        log=[f"[{datetime.now(timezone.utc).isoformat()}] Campaign '{request.name}' queued — {len(stages)} stages"],
     )
     _campaigns[campaign_id] = campaign
 
-    # Run the actual campaign engine in background
-    background_tasks.add_task(run_campaign, request)
-    return campaign
+    # Pass the SAME campaign object to the runner — no second ID created
+    background_tasks.add_task(run_campaign, request, campaign)
+    return _to_summary(campaign)
 
 
 @router.get("/{campaign_id}", response_model=CampaignDetail)
