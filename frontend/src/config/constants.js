@@ -38,7 +38,7 @@ export const TECHNIQUES = [
   },
   {
     id: 'T1595.002',
-    stage_id: 'vulnerability_scan',
+    stage_id: 'vuln_scan',
     name: 'Vulnerability Scan',
     phase: 'recon',
     expectedRules: [],
@@ -48,7 +48,7 @@ export const TECHNIQUES = [
   // stage_4 – stage_6 → Initial Access
   {
     id: 'T1078',
-    stage_id: 'default_credentials',
+    stage_id: 'http_default_creds',
     name: 'Default Credentials',
     phase: 'access',
     expectedRules: [],
@@ -98,7 +98,7 @@ export const TECHNIQUES = [
   },
   {
     id: 'T1016',
-    stage_id: 'network_discovery',
+    stage_id: 'network_config_discovery',
     name: 'Network Discovery',
     phase: 'discover',
     expectedRules: [],
@@ -106,7 +106,7 @@ export const TECHNIQUES = [
   },
   {
     id: 'T1083',
-    stage_id: 'file_discovery',
+    stage_id: 'file_directory_discovery',
     name: 'File Discovery',
     phase: 'discover',
     expectedRules: [],
@@ -132,7 +132,7 @@ export const TECHNIQUES = [
   },
   {
     id: 'T1098',
-    stage_id: 'account_manipulation',
+    stage_id: 'ssh_authorized_key',
     name: 'Account Manipulation',
     phase: 'lateral',
     expectedRules: ['100017'],
@@ -142,7 +142,7 @@ export const TECHNIQUES = [
   // stage_15 – stage_16 → Exfil
   {
     id: 'T1074.001',
-    stage_id: 'local_data_staging',
+    stage_id: 'local_file_stage',
     name: 'Local Data Staging',
     phase: 'exfil',
     expectedRules: [],
@@ -150,7 +150,7 @@ export const TECHNIQUES = [
   },
   {
     id: 'T1041',
-    stage_id: 'http_exfiltration',
+    stage_id: 'http_exfil',
     name: 'HTTP Exfiltration',
     phase: 'exfil',
     expectedRules: ['100015', '100016'],

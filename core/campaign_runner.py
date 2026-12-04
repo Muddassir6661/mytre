@@ -134,7 +134,7 @@ def _build_params(tech: dict, target_ip: str, ssh_port: int, recv_port: int) -> 
     recv_url = f"http://{target_ip}:{recv_port}"
 
     param_map = {
-        "port_scan":                {"target": target_ip, "port_range": "20-30", "timeout": 0.2},
+        "port_scan":                {"target": target_ip, "port_range": "20-1024", "timeout": 0.5},
         "service_fingerprint":      {"target": target_ip},
         "vuln_scan":                {"target": target_ip},
         "http_default_creds":       {"target_url": dvwa_url},

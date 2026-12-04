@@ -19,6 +19,7 @@ import httpx
 
 from config import (
     ALERTS_API_BASE,
+    ALERTS_API_BASE_FALLBACK,
     ALERTS_API_KEY,
     ALERT_POLL_INITIAL_DELAY,
     ALERT_POLL_INTERVAL,
@@ -30,6 +31,32 @@ from config import (
 from models.schemas import DetectionStatus, WazuhAlert, MitreInfo
 
 log = logging.getLogger("mytre.poller")
+
+# Resolved at first health-check; avoids per-request probe overhead
+_resolved_base: str | None = None
+
+
+async def _resolve_base() -> str | None:
+    """Return whichever of primary/fallback responds to /health first, or None."""
+    global _resolved_base
+    if _resolved_base:
+        return _resolved_base
+    for url in [ALERTS_API_BASE, ALERTS_API_BASE_FALLBACK]:
+        try:
+            async with httpx.AsyncClient(timeout=3) as c:
+                # probe /health first, fall back to /alerts (some bridges omit /health)
+                for probe in (f"{url}/health", f"{url}/alerts"):
+                    r = await c.get(probe)
+                    if r.status_code in (200, 401, 400):  # reachable, even if auth fails
+                        break
+                if r.status_code in (200, 401, 400):
+                    log.info(f"Wazuh alerts base resolved to {url}")
+                    _resolved_base = url
+                    return url
+        except Exception:
+            pass
+    log.warning("Neither Wazuh base responded — alerts unavailable")
+    return None
 
 
 def _headers() -> dict:
@@ -82,31 +109,30 @@ def _enrich(alert: dict) -> WazuhAlert:
 
 
 async def health_check() -> bool:
-    """Returns True if homelab alerts API is reachable."""
-    try:
-        async with httpx.AsyncClient(timeout=5) as client:
-            r = await client.get(f"{ALERTS_API_BASE}/health")
-            return r.status_code == 200
-    except Exception as e:
-        log.warning(f"Wazuh API health check failed: {e}")
-        return False
+    """Returns True if homelab alerts API is reachable. Re-probes on every call."""
+    global _resolved_base
+    _resolved_base = None  # always re-probe so a network change is picked up
+    return await _resolve_base() is not None
 
 
 async def fetch_alerts(
     minutes: int = ALERT_LOOKBACK_MINUTES,
     min_level: int = 0,
     rule_id: Optional[str] = None,
-    limit: int = 50,
+    limit: int = 200,
 ) -> List[WazuhAlert]:
     """Fetch and enrich alerts from the homelab API."""
     params: dict = {"minutes": minutes, "min_level": min_level, "limit": limit}
     if rule_id:
         params["rule_id"] = rule_id
 
+    base = await _resolve_base()
+    if not base:
+        return []
     try:
         async with httpx.AsyncClient(timeout=10) as client:
             r = await client.get(
-                f"{ALERTS_API_BASE}/alerts",
+                f"{base}/alerts",
                 headers=_headers(),
                 params=params,
             )

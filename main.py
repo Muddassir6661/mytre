@@ -22,7 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from config import TECHNIQUES, RULE_MAP, PHASE_COLORS
 from config import ALERTS_API_BASE
-from core.alert_poller import health_check
+from core.alert_poller import health_check, _resolve_base
 from core.campaign_runner import get_active_campaign
 from models.schemas import HealthResponse
 from routers import campaigns, detections, reports
@@ -68,12 +68,13 @@ app.include_router(reports.router,    prefix="/api")
 @app.get("/api/health", response_model=HealthResponse, tags=["health"])
 async def health():
     """Backend + Wazuh API health check."""
-    wazuh_ok = await health_check()
-    active   = get_active_campaign()
+    wazuh_ok  = await health_check()
+    active    = get_active_campaign()
+    resolved  = await _resolve_base() if wazuh_ok else None
     return HealthResponse(
         status="ok",
         wazuh_api="ok" if wazuh_ok else "unreachable",
-        wazuh_url=ALERTS_API_BASE,
+        wazuh_url=resolved or ALERTS_API_BASE,
         active_campaign=active.id if active else None,
     )
 

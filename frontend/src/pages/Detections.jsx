@@ -133,7 +133,7 @@ export default function Detections() {
 
             {!loading && backendOnline && error && (
               <div className="feed-empty text-sans-13" style={{ color: 'var(--accent-red)', padding: '16px' }}>
-                ⚠ {error}
+                {error}
               </div>
             )}
 
@@ -199,7 +199,7 @@ function AlertDetails({ alert: a }) {
       </div>
 
       <div className="details-section">
-        <div className="section-label text-mono-10">ALERT DETAILS</div>
+        <div className="section-label text-mono-10">Alert details</div>
         <div className="details-grid">
           {[
             ['Source IP',        a.srcip],
@@ -222,7 +222,7 @@ function AlertDetails({ alert: a }) {
 
       {a.timeline?.length > 0 && (
         <div className="details-section">
-          <div className="section-label text-mono-10">CAMPAIGN TIMELINE</div>
+          <div className="section-label text-mono-10">Campaign timeline</div>
           <div className="timeline">
             {a.timeline.map((t, i) => (
               <div key={i} className="timeline-item">
@@ -241,7 +241,7 @@ function AlertDetails({ alert: a }) {
       )}
 
       <div className="details-section">
-        <div className="section-label text-mono-10">RAW WAZUH LOG</div>
+        <div className="section-label text-mono-10">Raw Wazuh log</div>
         <pre className="raw-log text-mono-11">{a.raw}</pre>
       </div>
     </div>

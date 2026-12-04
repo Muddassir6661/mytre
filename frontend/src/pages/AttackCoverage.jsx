@@ -106,7 +106,7 @@ export default function AttackCoverage() {
 
         {!backendOnline && (
           <div className="attack-offline text-sans-13 text-secondary">
-            ⚡ Backend offline — run a campaign to populate coverage data.
+            Backend offline — run a campaign to populate coverage data.
           </div>
         )}
 

@@ -319,3 +319,17 @@ pre, code { font-family: var(--font-mono); }
 .pulse { animation: pulse-dot 2s ease-in-out infinite; }
 .new-log-line { animation: slide-in-log 0.3s ease; }
 .fade-in { animation: fade-in 0.25s ease; }
+
+/* Empty-state SVG icon — shared across pages */
+.empty-svg-icon {
+  width: 32px;
+  height: 32px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse, .new-log-line, .fade-in { animation: none; }
+  * { transition: none !important; }
+}

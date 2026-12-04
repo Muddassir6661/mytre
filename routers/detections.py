@@ -24,7 +24,7 @@ router = APIRouter(prefix="/detections", tags=["detections"])
 @router.get("/live", response_model=LiveDetectionsResponse)
 async def live_detections(
     minutes: int = Query(15,  ge=1,  le=1440),
-    limit:   int = Query(50,  ge=1,  le=200),
+    limit:   int = Query(200, ge=1,  le=500),
 ):
     """
     Live alert feed — frontend polls this every 5 seconds.
