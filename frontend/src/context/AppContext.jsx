@@ -17,19 +17,20 @@ export function AppProvider({ children }) {
       setBackendOnline(true);
       setWazuhConnected(healthRes.data?.wazuh_api === 'ok');
 
-      if (healthRes.data?.active_campaign) {
-        setActiveCampaign(healthRes.data.active_campaign);
-      } else {
-        try {
-          const campaignsRes = await getCampaigns();
-          const list = Array.isArray(campaignsRes.data)
-            ? campaignsRes.data
-            : (campaignsRes.data?.campaigns ?? campaignsRes.data?.results ?? []);
-          const running = list.find(c => c.status === 'running') ?? null;
-          setActiveCampaign(running);
-        } catch {
-          setActiveCampaign(null);
-        }
+      // health only gives us the ID — always fetch the full campaign list
+      // so activeCampaign is an object with .id, .status, etc.
+      try {
+        const campaignsRes = await getCampaigns();
+        const list = Array.isArray(campaignsRes.data)
+          ? campaignsRes.data
+          : (campaignsRes.data?.campaigns ?? campaignsRes.data?.results ?? []);
+        const activeId = healthRes.data?.active_campaign;
+        const running = activeId
+          ? (list.find(c => c.id === activeId) ?? list.find(c => c.status === 'running'))
+          : list.find(c => c.status === 'running');
+        setActiveCampaign(running ?? null);
+      } catch {
+        setActiveCampaign(null);
       }
     } catch {
       setBackendOnline(false);
