@@ -264,11 +264,16 @@ export default function Dashboard() {
                   </div>
                 : log.map((line, i) => (
                     <div key={i} className={`log-line ${i === log.length - 1 && isRunning ? 'new-log-line' : ''}`}>
-                      <span className="log-time text-secondary">{line.time ?? line.timestamp ?? ''}</span>
-                      <span className={`log-tag text-${line.tag_color ?? line.level ?? 'blue'}`}>
-                        {line.tag ?? `[${line.level ?? 'INFO'}]`}
-                      </span>
-                      <span className="log-msg text-secondary">{line.msg ?? line.message ?? ''}</span>
+                      {typeof line === 'string'
+                        ? <span className="log-msg text-secondary">{line}</span>
+                        : <>
+                            <span className="log-time text-secondary">{line.time ?? line.timestamp ?? ''}</span>
+                            <span className={`log-tag text-${line.tag_color ?? line.level ?? 'blue'}`}>
+                              {line.tag ?? `[${line.level ?? 'INFO'}]`}
+                            </span>
+                            <span className="log-msg text-secondary">{line.msg ?? line.message ?? ''}</span>
+                          </>
+                      }
                     </div>
                   ))
               }
