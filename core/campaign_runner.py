@@ -150,7 +150,7 @@ def _build_params(tech: dict, target_ip: str, ssh_port: int, recv_port: int) -> 
         "ssh_pivot":                {"target": target_ip, "port": ssh_port,
                                      "probe_command": "id && hostname && uname -a"},
         "lateral_tool_transfer":    {"target": target_ip, "port": ssh_port,
-                                     "local_path": "testdata/stage4-test.txt",
+                                     "local_file": "testdata/stage4-test.txt",
                                      "remote_path": "/tmp/mytre-transfer.txt"},
         "ssh_authorized_key":       {"target": target_ip, "port": ssh_port},
         "local_file_stage":         {"paths": ["/etc/hostname"]},
@@ -165,6 +165,7 @@ async def _run_technique(
     ssh_port: int,
     recv_port: int,
     campaign: CampaignDetail,
+    ctx=None,                           # shared Context across all stages
 ) -> tuple[StageStatus, str, str]:
     """
     Runs one technique module via the existing MyTRE engine.
@@ -187,8 +188,9 @@ async def _run_technique(
         params = _build_params(tech, target_ip, ssh_port, recv_port)
         instance = TechClass(**params)
 
-        # Build context for stages that need it
-        ctx = _make_context(target_ip, ssh_port, recv_port)
+        # Use the shared campaign context (credentials persist across stages)
+        if ctx is None:
+            ctx = _make_context(target_ip, ssh_port, recv_port)
 
         loop = asyncio.get_event_loop()
 
@@ -233,6 +235,9 @@ async def run_campaign(
     log.info(f"Campaign {campaign.id} started: {campaign.name} → {campaign.target_ip}")
     campaign.log.append(f"[{_now_iso()}] Campaign '{campaign.name}' started — {len(campaign.stages)} stages")
 
+    # One shared Context for the whole campaign so credentials/host data flow between stages
+    ctx = _make_context(request.target_ip, request.ssh_port, request.recv_port)
+
     try:
         for stage in campaign.stages:
             if campaign.status == CampaignStatus.stopped:
@@ -251,7 +256,7 @@ async def run_campaign(
             )
 
             status, evidence, error = await _run_technique(
-                tech, request.target_ip, request.ssh_port, request.recv_port, campaign
+                tech, request.target_ip, request.ssh_port, request.recv_port, campaign, ctx
             )
 
             stage.finished_at = _now_iso()

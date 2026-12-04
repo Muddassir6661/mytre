@@ -289,7 +289,7 @@ export default function Dashboard() {
               ? <div className="text-sans-13 text-secondary" style={{ padding: '16px' }}>
                   No alerts yet.
                 </div>
-              : <div className="alert-list">
+              : <div className="alert-list" style={{ maxHeight: '400px', overflowY: 'auto' }}>
                   {alerts.map((a, i) => {
                     const sev = (a.sev ?? a.severity ?? '').toLowerCase();
                     return (

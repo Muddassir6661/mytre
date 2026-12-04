@@ -13,9 +13,10 @@ const PHASE_LABELS = {
 
 export default function Reports() {
   const { backendOnline } = useApp();
-  const [reports, setReports]   = useState([]);
-  const [loading, setLoading]   = useState(true);
-  const [error,   setError]     = useState(null);
+  const [reports,  setReports]  = useState([]);
+  const [expanded, setExpanded] = useState(null);   // full ReportDetail for the open card
+  const [loading,  setLoading]  = useState(true);
+  const [error,    setError]    = useState(null);
 
   useEffect(() => {
     if (!backendOnline) { setLoading(false); return; }
@@ -26,10 +27,10 @@ export default function Reports() {
   }, [backendOnline]);
 
   const handleView = async (id) => {
+    if (expanded?.id === id) { setExpanded(null); return; }
     try {
       const res = await getReport(id);
-      console.log('Report detail:', res.data);
-      // TODO: open a detail modal or navigate to /reports/:id
+      setExpanded(res.data);
     } catch (e) { console.error(e); }
   };
 
@@ -79,6 +80,7 @@ export default function Reports() {
                 <CampaignCard
                   key={r.id}
                   report={r}
+                  detail={expanded?.id === r.id ? expanded : null}
                   onView={() => handleView(r.id)}
                   onExport={() => handleExport(r.id)}
                 />
@@ -91,50 +93,79 @@ export default function Reports() {
   );
 }
 
-function CampaignCard({ report: r, onView, onExport }) {
+function CampaignCard({ report: r, detail, onView, onExport }) {
   const phases = r.phases ?? [];
   const statusDot =
     r.status === 'complete' || r.status === 'completed' ? 'dot-green' :
     r.status === 'failed'                               ? 'dot-red'   : 'dot-orange';
+  const duration = r.duration_s != null ? `${r.duration_s.toFixed(1)}s` : '—';
 
   return (
-    <article className="campaign-card">
-      <span className={`dot dot-10 ${statusDot}`} />
-      <div className="campaign-card-info">
-        <div className="text-sans-med-13">{r.name}</div>
-        <div className="text-sans-12 text-secondary">
-          Target: {r.target} · {r.stages_total ?? r.stages} stages · {r.date ?? r.created_at}
-        </div>
-        {phases.length > 0 && (
-          <div className="campaign-tags">
-            {phases.map(p => {
-              const key = (p ?? '').toLowerCase();
-              return (
-                <span key={p} className={`tag tag-${key.replace(' ','-')}`}>
-                  {PHASE_LABELS[key] ?? p}
-                </span>
-              );
-            })}
+    <article className="campaign-card" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <span className={`dot dot-10 ${statusDot}`} />
+        <div className="campaign-card-info">
+          <div className="text-sans-med-13">{r.campaign_name ?? r.name}</div>
+          <div className="text-sans-12 text-secondary">
+            Target: {r.target_ip ?? r.target} · {r.total_stages ?? r.stages} stages · {r.started_at?.slice(0,10) ?? r.date}
           </div>
-        )}
+          {phases.length > 0 && (
+            <div className="campaign-tags">
+              {phases.map(p => {
+                const key = (p ?? '').toLowerCase();
+                return (
+                  <span key={p} className={`tag tag-${key.replace(' ','-')}`}>
+                    {PHASE_LABELS[key] ?? p}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
+        <div className="campaign-card-stats">
+          <StatItem value={r.detected ?? 0} color="var(--accent-green)" label="detected" />
+          <StatItem value={r.missed ?? 0} color="var(--accent-red)" label="missed" />
+          <StatItem value={r.alerts_fired ?? 0} color="var(--accent-orange)" label="alerts" />
+          <StatItem value={duration} color="var(--text-primary)" label="duration" />
+        </div>
+        <div className="campaign-card-actions">
+          <button className="btn btn-ghost text-sans-12" onClick={onView}>
+            {detail ? 'Hide' : 'View'}
+          </button>
+          <button className="btn btn-ghost text-sans-12" onClick={onExport}>Export JSON</button>
+        </div>
       </div>
-      <div className="campaign-card-stats">
-        <StatItem
-          value={r.completed ?? `${r.stages_complete}/${r.stages_total}`}
-          color={r.stages_failed > 0 ? 'var(--accent-red)' : 'var(--accent-green)'}
-          label="completed"
-        />
-        <StatItem
-          value={r.alerts_fired ?? r.alerts ?? 0}
-          color={r.alerts_fired > 0 ? 'var(--accent-orange)' : 'var(--text-primary)'}
-          label="alerts fired"
-        />
-        <StatItem value={r.duration ?? r.elapsed ?? '—'} color="var(--text-primary)" label="duration" />
-      </div>
-      <div className="campaign-card-actions">
-        <button className="btn btn-ghost text-sans-12" onClick={onView}>View</button>
-        <button className="btn btn-ghost text-sans-12" onClick={onExport}>Export JSON</button>
-      </div>
+
+      {detail && (
+        <div style={{ marginTop: '12px', borderTop: '1px solid var(--border-color)', paddingTop: '12px' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+            <thead>
+              <tr style={{ color: 'var(--text-secondary)' }}>
+                <th style={{ textAlign:'left', padding:'4px 8px' }}>#</th>
+                <th style={{ textAlign:'left', padding:'4px 8px' }}>Technique</th>
+                <th style={{ textAlign:'left', padding:'4px 8px' }}>ATT&CK</th>
+                <th style={{ textAlign:'left', padding:'4px 8px' }}>Status</th>
+                <th style={{ textAlign:'left', padding:'4px 8px' }}>Detection</th>
+                <th style={{ textAlign:'left', padding:'4px 8px' }}>Rules fired</th>
+                <th style={{ textAlign:'left', padding:'4px 8px' }}>Duration</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(detail.stages ?? []).map(s => (
+                <tr key={s.index} style={{ borderTop: '1px solid var(--border-color)' }}>
+                  <td style={{ padding:'4px 8px', color:'var(--text-secondary)' }}>{s.index + 1}</td>
+                  <td style={{ padding:'4px 8px' }}>{s.technique_name}</td>
+                  <td style={{ padding:'4px 8px', color:'var(--text-secondary)' }}>{s.attck_id}</td>
+                  <td style={{ padding:'4px 8px', color: s.status === 'success' ? 'var(--accent-green)' : s.status === 'failed' ? 'var(--accent-red)' : 'var(--text-secondary)' }}>{s.status}</td>
+                  <td style={{ padding:'4px 8px', color: s.detection === 'detected' ? 'var(--accent-green)' : s.detection === 'missed' ? 'var(--accent-red)' : 'var(--text-secondary)' }}>{s.detection}</td>
+                  <td style={{ padding:'4px 8px', color:'var(--text-secondary)' }}>{s.fired_rules?.join(', ') || '—'}</td>
+                  <td style={{ padding:'4px 8px', color:'var(--text-secondary)' }}>{s.duration_s != null ? `${s.duration_s.toFixed(1)}s` : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </article>
   );
 }
