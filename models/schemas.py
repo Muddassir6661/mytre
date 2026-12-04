@@ -146,4 +146,5 @@ class ReportDetail(ReportSummary):
 class HealthResponse(BaseModel):
     status:       str
     wazuh_api:    str
+    wazuh_url:    Optional[str]    = None
     active_campaign: Optional[str] = None

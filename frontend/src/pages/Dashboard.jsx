@@ -210,16 +210,16 @@ export default function Dashboard() {
           {/* Summary cards */}
           <section className="summary-cards">
             <SummaryCard
-              value={`${campaign?.stages_complete ?? 0}/${campaign?.stages_total ?? 0}`}
+              value={`${campaign?.completed ?? 0}/${campaign?.total_stages ?? 0}`}
               label="Stages complete" color="cyan" />
             <SummaryCard
               value={campaign?.alerts_fired ?? alerts.length ?? 0}
               label="Wazuh alerts fired" color="orange" />
             <SummaryCard
-              value={campaign?.elapsed ?? campaign?.duration ?? '—'}
+              value={campaign?.duration_s != null ? `${campaign.duration_s.toFixed(1)}s` : '—'}
               label="Elapsed time" color="white" />
             <SummaryCard
-              value={campaign?.stages_failed ?? 0}
+              value={campaign?.failed ?? 0}
               label="Stages failed" color="red" />
           </section>
 

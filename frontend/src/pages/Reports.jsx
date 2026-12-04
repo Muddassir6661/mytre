@@ -33,8 +33,13 @@ export default function Reports() {
     } catch (e) { console.error(e); }
   };
 
-  const handleExport = (id) => {
-    window.open(`http://localhost:8000/api/reports/${id}/pdf`, '_blank');
+  const handleExport = async (id) => {
+    // shortcut: JSON download only; add PDF route when reporting module supports it
+    const res = await getReport(id);
+    const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `report-${id}.json` });
+    a.click();
+    URL.revokeObjectURL(a.href);
   };
 
   return (
@@ -128,7 +133,7 @@ function CampaignCard({ report: r, onView, onExport }) {
       </div>
       <div className="campaign-card-actions">
         <button className="btn btn-ghost text-sans-12" onClick={onView}>View</button>
-        <button className="btn btn-ghost text-sans-12" onClick={onExport}>Export PDF</button>
+        <button className="btn btn-ghost text-sans-12" onClick={onExport}>Export JSON</button>
       </div>
     </article>
   );
