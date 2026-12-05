@@ -1,16 +1,25 @@
 import { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { getReports } from '../api/reports';
+import { getReports, getReport } from '../api/reports';
 import { TECHNIQUES, PHASES } from '../config/constants';
 import './AttackCoverage.css';
 
-// Derive a per-technique detection status from a report object
-// Backend should include a `technique_results` map: { [techId]: { status, rule } }
+// Derive a per-technique detection status from report.stages (actual backend shape)
 function deriveStatus(reports) {
   if (!reports.length) return {};
-  // Use the most recent report
   const latest = reports[0];
-  return latest.technique_results ?? latest.coverage ?? {};
+  if (!latest.stages?.length) return {};
+  const map = {};
+  for (const s of latest.stages) {
+    if (!s.technique_id) continue;
+    // detection field: 'detected' → 'wazuh', 'missed' → 'missed', else 'none'
+    const det = (s.detection ?? '').toLowerCase();
+    map[s.technique_id] = {
+      status: det === 'detected' ? 'wazuh' : det === 'missed' ? 'missed' : 'none',
+      rule: s.fired_rules?.[0] ?? null,
+    };
+  }
+  return map;
 }
 
 const STATUS_STYLES = {
@@ -31,11 +40,11 @@ export default function AttackCoverage() {
     if (!backendOnline) { setLoading(false); return; }
     getReports()
       .then(res => {
-        const reports = res.data ?? [];
-        if (reports.length) {
-          setStatusMap(deriveStatus(reports));
-          setReportName(reports[0].name);
-        }
+        const summaries = res.data ?? [];
+        if (!summaries.length) return;
+        setReportName(summaries[0].campaign_name);
+        // fetch full report to get stages (list endpoint only returns summaries)
+        return getReport(summaries[0].id).then(r => setStatusMap(deriveStatus([r.data])));
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -97,7 +106,7 @@ export default function AttackCoverage() {
 
         {!backendOnline && (
           <div className="attack-offline text-sans-13 text-secondary">
-            ⚡ Backend offline — run a campaign to populate coverage data.
+            Backend offline — run a campaign to populate coverage data.
           </div>
         )}
 

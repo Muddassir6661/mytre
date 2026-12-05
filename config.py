@@ -10,8 +10,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # ── Alerts API ────────────────────────────────────────────────────────────────
-ALERTS_API_BASE = os.getenv("MYTRE_ALERTS_BASE", "http://100.98.206.31:8090")
-ALERTS_API_KEY  = os.getenv("MYTRE_ALERTS_KEY", "")   # never hardcode
+ALERTS_API_BASE         = os.getenv("MYTRE_ALERTS_BASE",         "http://100.98.206.31:8090")
+ALERTS_API_BASE_FALLBACK = os.getenv("MYTRE_ALERTS_BASE_FALLBACK", "http://192.168.0.115:8090")
+ALERTS_API_KEY           = os.getenv("MYTRE_ALERTS_KEY", "")   # never hardcode
 
 # ── Server ────────────────────────────────────────────────────────────────────
 HOST = os.getenv("MYTRE_HOST", "0.0.0.0")
@@ -95,7 +96,7 @@ TECHNIQUES = [
         "attck_id":       "T1110.001",
         "phase":          "credential_access",
         "module":         "credential_access.ssh_brute:SSHBruteForce",
-        "expected_rules": ["100013", "100019", "40112"],
+        "expected_rules": ["40112"],
         "description":    "Wordlist attack against SSH, stops on first valid credential",
     },
     {

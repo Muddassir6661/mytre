@@ -9,10 +9,13 @@ so later stages (e.g. SSH brute force) can use them.
 """
 
 import socket
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
 from core.context import Context
 from core.technique import Tactic, Technique
+
+_MAX_WORKERS = 200
 
 
 class PortScan(Technique):
@@ -32,15 +35,25 @@ class PortScan(Technique):
             raise ValueError(f"port_range must be 'start-end', got {port_range!r}")
         return int(parts[0]), int(parts[1])
 
+    def _probe(self, port: int) -> int | None:
+        try:
+            with socket.create_connection((self.target, port), timeout=self.timeout):
+                return port
+        except (ConnectionRefusedError, OSError, TimeoutError):
+            return None
+
     def run(self, context: Context) -> tuple[bool, str, dict[str, Any]]:
+        ports = range(self.start_port, self.end_port + 1)
         open_ports: list[int] = []
 
-        for port in range(self.start_port, self.end_port + 1):
-            try:
-                with socket.create_connection((self.target, port), timeout=self.timeout):
-                    open_ports.append(port)
-            except (ConnectionRefusedError, OSError, TimeoutError):
-                continue
+        with ThreadPoolExecutor(max_workers=min(_MAX_WORKERS, len(ports))) as ex:
+            futures = {ex.submit(self._probe, p): p for p in ports}
+            for f in as_completed(futures):
+                result = f.result()
+                if result is not None:
+                    open_ports.append(result)
+
+        open_ports.sort()
 
         if open_ports:
             context.add_host(self.target, open_ports=open_ports)
